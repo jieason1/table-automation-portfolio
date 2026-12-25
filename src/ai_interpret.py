@@ -1,6 +1,8 @@
-"""第 5 周练习：AI 解读提示词生成 + 数字核对。
+"""AI 解读：提示词生成 + DeepSeek API 调用 + 数字核对。
 核心原则：确定性计算归 Python，AI 只做文字表达；清单外数字一律视为编造或笔误。
+运行前设置环境变量 DEEPSEEK_API_KEY；未设置时只生成提示词，不调用 API。
 """
+import os
 import re
 from pathlib import Path
 
@@ -44,19 +46,50 @@ def build_prompt():
 """
 
 
+def call_deepseek(prompt):
+    """调用 DeepSeek API 生成解读；失败时返回 None 并打印原因，不抛异常中断流水线。"""
+    import requests
+
+    api_key = os.environ.get("DEEPSEEK_API_KEY")
+    if not api_key:
+        print("未设置 DEEPSEEK_API_KEY，跳过 API 调用")
+        return None
+    try:
+        resp = requests.post(
+            "https://api.deepseek.com/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "model": "deepseek-chat",
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+            },
+            timeout=60,
+        )
+    except requests.exceptions.RequestException as e:
+        print(f"API 调用失败（网络）: {e}")
+        return None
+    if resp.status_code != 200:
+        print(f"API 调用失败，状态码 {resp.status_code}: {resp.text[:200]}")
+        return None
+    return resp.json()["choices"][0]["message"]["content"]
+
+
 if __name__ == "__main__":
-    cases = [
-        ("纳入订单214行，金额37,492,900元，期间回款订单比12.80%，异常9行。", []),
-        ("订单金额增长20%，达到37,492,900元。", [20.0]),
-        ("回款金额4,800,501元。", [4800501.0]),
-    ]
-    for text, expected in cases:
-        result = check_numbers(text, ALLOWED_NUMBERS)
-        status = "通过" if result == expected else "失败"
-        print(f"[{status}] check_numbers({text!r}) = {result!r}，期望 {expected!r}")
-prompt = build_prompt()
-print(prompt)
-(OUT / "ai_prompt.txt").write_text(prompt, encoding="utf-8")
-text = (OUT / "ai_interpretation.txt").read_text(encoding="utf-8")
-bad = check_numbers(text, ALLOWED_NUMBERS)
-print("核对结果:", "通过" if not bad else f"不通过，清单外数字: {bad}")
+    prompt = build_prompt()
+    (OUT / "ai_prompt.txt").write_text(prompt, encoding="utf-8")
+    print("提示词已写入 output/ai_prompt.txt")
+
+    text = call_deepseek(prompt)
+    if text is None:
+        print("无 API 结果，保留已有 output/ai_interpretation.txt 不覆盖")
+        raise SystemExit(0)
+
+    bad = check_numbers(text, ALLOWED_NUMBERS)
+    if bad:
+        print(f"核对不通过，清单外数字: {bad}，不写入文件")
+        print("模型原文:", text)
+        raise SystemExit(1)
+
+    (OUT / "ai_interpretation.txt").write_text(text, encoding="utf-8")
+    print("核对通过，解读已写入 output/ai_interpretation.txt")
+    print(text)
