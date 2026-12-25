@@ -26,7 +26,7 @@ data/raw/orders.csv ──┐
 data/raw/payments.csv ┼─→ clean.py（金额/日期标准化）
 data/raw/customers.csv┘   normalize_customer.py（客户归一：别名对照表）
                           build_report.py（去重→异常拆分→汇总分组→Excel 7 sheet）
-                          ai_interpret.py（事实清单提示词 → AI 解读 → 数字核对）
+                          ai_interpret.py（事实清单提示词 → DeepSeek API 生成解读 → 数字核对）
 n8n 工作流 table-report-pipeline：Manual/Schedule Trigger → Execute Command 运行流水线
 
 ![n8n 工作流](docs/n8n_workflow.png)
@@ -54,7 +54,7 @@ n8n 工作流 table-report-pipeline：Manual/Schedule Trigger → Execute Comman
 ```bash
 pip install -r requirements.txt
 python -X utf8 src/build_report.py     # 生成 output/automated_report.xlsx
-python -X utf8 src/ai_interpret.py     # 生成 AI 解读提示词并核对 output/ai_interpretation.txt
+python -X utf8 src/ai_interpret.py     # 调 DeepSeek API 生成 AI 解读并核对数字（需设置环境变量 DEEPSEEK_API_KEY；未设置时只生成提示词）
 ```
 
 一键运行：Windows 双击 `run_report.bat`，macOS/Linux 执行 `./run_report.sh`，
