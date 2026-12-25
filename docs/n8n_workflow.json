@@ -1,0 +1,85 @@
+{
+  "name": "table-report-pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a679482a-55d8-42bb-8f3d-95c681dee3c2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "command": "python -X utf8 REPLACE_WITH_PROJECT_PATH\\src\\build_report.py"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "96bf6307-8837-4749-8ed1-13f4870f01c5",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        32,
+        -176
+      ],
+      "id": "4292adb5-6a02-4291-93e5-9a3d992198fc",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b3bc759c-4332-436d-9653-cd5fc7d1a163",
+  "meta": {
+    "instanceId": "3d7bd53bce99c7bbf481cd2821e680f913da8c4579ec6737b7e717629bd50d4c"
+  },
+  "nodeGroups": [],
+  "id": "wnx4DupPaF0xVOHc",
+  "tags": []
+}
